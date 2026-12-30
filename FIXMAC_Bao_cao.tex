@@ -1,0 +1,577 @@
+
+\documentclass[12pt,a4paper,oneside]{report}
+\usepackage{fontspec}
+\setmainfont{Liberation Serif}
+\setmonofont{Liberation Mono}
+\usepackage[left=3cm,right=2.5cm,top=2.5cm,bottom=2.5cm,footskip=1.15cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[table]{xcolor}
+\usepackage{array,tabularx}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\hypersetup{hidelinks,unicode,pdftitle={Bộ nhân tích lũy Q16.16 có bão hòa},pdfauthor={Bùi Đức Hiếu}}
+\setlength{\parindent}{1cm}
+\setlength{\parskip}{3pt}
+\linespread{1.15}
+\setlength{\emergencystretch}{3em}
+\titleformat{\chapter}[block]{\centering\bfseries\Large}{\thechapter}{1em}{}
+\titleformat{name=\chapter,numberless}[block]{\centering\bfseries\Large}{}{0pt}{}
+\titlespacing*{\chapter}{0pt}{0pt}{20pt}
+\titleformat{\section}[block]{\bfseries\large}{}{0pt}{}
+\titleformat{\subsection}[block]{\bfseries\normalsize}{}{0pt}{}
+\titlespacing*{\section}{0pt}{12pt}{5pt}
+\titlespacing*{\subsection}{0pt}{8pt}{4pt}
+\renewcommand{\contentsname}{MỤC LỤC}
+\renewcommand{\listfigurename}{DANH MỤC HÌNH ẢNH}
+\renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
+\setcounter{tocdepth}{2}
+\lstset{basicstyle=\ttfamily\small,breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,numbers=left,numberstyle=\scriptsize,numbersep=6pt,xleftmargin=1.2em,aboveskip=5pt,belowskip=5pt}
+\newcommand{\MainHeading}[2]{\chapter*{#1} \phantomsection\addcontentsline{toc}{chapter}{#2}}
+\newcommand{\SecHeading}[1]{\section*{#1}\phantomsection\addcontentsline{toc}{section}{#1}}
+\newcommand{\SubHeading}[1]{\subsection*{#1}\phantomsection\addcontentsline{toc}{subsection}{#1}}
+\newcommand{\FigCaption}[2]{\par\smallskip{\centering\small\itshape Hình #1: #2\par}\addcontentsline{lof}{figure}{\protect\numberline{#1}#2}}
+\newcommand{\TabCaption}[2]{\par{\centering\small\itshape Bảng #1: #2\par}\addcontentsline{lot}{table}{\protect\numberline{#1}#2}}
+
+\lstdefinestyle{changes}{
+ basicstyle=\ttfamily\footnotesize,tabsize=4,frame=single,
+ backgroundcolor=\color{gray!6},rulecolor=\color{gray!65},
+ keywordstyle=\color{blue!55!black},commentstyle=\color{green!40!black},
+ numbers=left,numberstyle=\scriptsize,numbersep=6pt,
+ breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,
+ xleftmargin=1.8em,framexleftmargin=0.5em
+}
+\lstdefinestyle{source}{
+ basicstyle=\ttfamily\footnotesize\linespread{0.91}\selectfont,tabsize=4,
+ numbers=left,numberstyle=\scriptsize,numbersep=6pt,
+ breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,
+ xleftmargin=1.5em,commentstyle=\color{green!40!black},
+ keywordstyle=\color{blue!55!black}
+}
+
+\begin{document}
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+{\large\bfseries HỌC VIỆN KỸ THUẬT MẬT MÃ\par}
+{\large KHOA ĐIỆN TỬ VI MẠCH\par}
+\vspace{1.5cm}
+\includegraphics[width=4.7cm]{images/logo.png}\par
+\vspace{1.5cm}
+\hrule
+\vspace{0.6cm}
+{\LARGE\bfseries BÁO CÁO HỌC PHẦN\\ THIẾT KẾ HỆ THỐNG NHÚNG\par}
+\vspace{0.6cm}
+\hrule
+\vspace{0.8cm}
+{\Large\bfseries BỘ NHÂN TÍCH LŨY SỐ DẤU PHẨY TĨNH\\ Q16.16 CÓ BÃO HÒA\par}
+\vspace{0.15cm}
+{\large (Fixed-point Multiply-Accumulate)\par}
+\vspace{0.3cm}
+{\large Đề tài số 7 -- Kit FPGA Arty A7-35T\par}
+
+\vspace{0.7cm}
+\begin{tabular}{p{7.2cm}p{6cm}}
+\textit{Sinh viên thực hiện:} & \textit{Giảng viên hướng dẫn:}\\[6pt]
+Bùi Đức Hiếu & ThS. Nguyễn Thanh Ngọc\\
+MSSV: DT070117 & \\
+Lớp: L01 & \\
+\end{tabular}
+\vfill
+{\large Hà Nội, ngày 29 tháng 12 năm 2026\par}
+\end{titlepage}
+\pagenumbering{roman}
+\pagestyle{plain}
+\tableofcontents
+
+\MainHeading{LỜI NÓI ĐẦU}{LỜI NÓI ĐẦU}
+Trong quá trình học các môn chuyên ngành, em đã được tiếp cận với VHDL và cách thiết kế mạch số trên FPGA. Sau các bài thực hành về MicroBlaze và IP AXI4-Lite, em lựa chọn đề tài số 7 “Bộ nhân tích lũy số dấu phẩy tĩnh Q16.16 có bão hòa” để tìm hiểu cách đưa một phép tính số học vào phần cứng và sử dụng bộ xử lý để điều khiển.
+
+Bộ FIXMAC thực hiện phép nhân hai toán hạng có dấu và cộng kết quả vào thanh ghi tích lũy ACC. Khi giá trị vượt giới hạn biểu diễn của Q16.16, mạch giữ kết quả tại giới hạn trên hoặc dưới và báo cờ SAT. Em kiểm tra lõi bằng testbench trên Vivado, sau đó đóng gói IP, kết nối với MicroBlaze và chạy chương trình thử nghiệm trên kit Arty A7-35T.
+
+Báo cáo tập trung vào cách biểu diễn số, thiết kế khối MAC, giao tiếp thanh ghi, kết quả mô phỏng và kết quả kiểm thử thực tế qua Vitis Serial Terminal.
+
+Em xin chân thành cảm ơn ThS. Nguyễn Thanh Ngọc đã hướng dẫn và hỗ trợ em trong quá trình thực hiện đề tài. Em mong nhận được ý kiến góp ý của cô để hoàn thiện kiến thức và kỹ năng thiết kế hệ thống trên FPGA.
+
+\begin{flushright}Hà Nội, ngày 29 tháng 12 năm 2026\end{flushright}
+\begin{flushright}Sinh viên thực hiện\end{flushright}
+\begin{flushright}Bùi Đức Hiếu\end{flushright}
+\clearpage\phantomsection\addcontentsline{toc}{chapter}{DANH MỤC HÌNH ẢNH}\listoffigures
+\clearpage\phantomsection\addcontentsline{toc}{chapter}{DANH MỤC BẢNG BIỂU}\listoftables
+\MainHeading{DANH MỤC TỪ VIẾT TẮT}{DANH MỤC TỪ VIẾT TẮT}
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{2.02cm}|>{\raggedright\arraybackslash}p{5.85cm}|>{\raggedright\arraybackslash}p{6.91cm}|}\hline
+\rowcolor{gray!15}\textbf{Ký hiệu} & \textbf{Tên đầy đủ} & \textbf{Ý nghĩa} \\ \hline
+ACC & Accumulator & Thanh ghi tích lũy \\ \hline
+AXI & Advanced eXtensible Interface & Giao tiếp bus \\ \hline
+BSP & Board Support Package & Gói hỗ trợ phần cứng \\ \hline
+BRAM & Block RAM & Bộ nhớ trong FPGA \\ \hline
+DUT & Design Under Test & Khối cần kiểm thử \\ \hline
+FPGA & Field Programmable Gate Array & Vi mạch logic lập trình được \\ \hline
+IP & Intellectual Property & Khối chức năng có thể tái sử dụng \\ \hline
+MAC & Multiply-Accumulate & Phép nhân cộng tích lũy \\ \hline
+RTL & Register Transfer Level & Mức truyền thanh ghi \\ \hline
+SAT & Saturation & Cờ bão hòa \\ \hline
+TB & Testbench & Mô hình kiểm thử \\ \hline
+UART & Universal Asynchronous Receiver/Transmitter & Giao tiếp nối tiếp không đồng bộ \\ \hline
+XSA & Xilinx Support Archive & Tệp mô tả nền tảng phần cứng \\ \hline
+\end{tabular}\end{table}
+\clearpage\pagenumbering{arabic}
+\MainHeading{CHƯƠNG I\\[5pt]TỔNG QUAN ĐỀ TÀI}{I. TỔNG QUAN ĐỀ TÀI}
+\SecHeading{1.1. Mục tiêu và yêu cầu của đề tài}
+Bộ nhân tích lũy (MAC) thực hiện phép A \ensuremath{\times} B và cộng kết quả vào thanh ghi ACC. Đây là phép tính cơ bản trong các bài toán xử lý tín hiệu số, đặc biệt khi cần cộng nhiều tích liên tiếp. Sử dụng biểu diễn dấu phẩy tĩnh giúp mô tả phép tính với các bộ nhân, bộ cộng và thanh ghi số nguyên trên FPGA.
+
+Mục tiêu của đề tài là xây dựng một IP FIXMAC Q16.16 trên Arty A7-35T, có khả năng tiếp nhận các toán hạng qua bus AXI4-Lite và thông báo khi kết quả vượt miền biểu diễn. Chương trình C trên MicroBlaze gửi dữ liệu và đọc lại kết quả.
+
+\begin{itemize}[leftmargin=0.7cm,itemsep=1pt,topsep=3pt]
+\item Thực hiện phép ACC mới = ACC cũ + A \ensuremath{\times} B với toán hạng 32 bit có dấu.
+\item Có lệnh START, CLEAR và các cờ BUSY, DONE, SAT.
+\item Kiểm tra cả tích dương, tích âm, phép cộng dồn, chữ số thập phân và giá trị biên.
+\item Đóng gói IP, tích hợp MicroBlaze và thử nghiệm bằng UART.
+\end{itemize}
+\SecHeading{1.2. Môi trường và công cụ thực hiện}
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
+\TabCaption{1.1}{Phần cứng và phần mềm sử dụng}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{5.07cm}|>{\raggedright\arraybackslash}p{9.95cm}|}\hline
+\rowcolor{gray!15}\textbf{Hạng mục} & \textbf{Thiết bị / công cụ} \\ \hline
+FPGA & Digilent Arty A7-35T \\ \hline
+Clock & 100 MHz \\ \hline
+Mô tả phần cứng & VHDL, Vivado 2022.2 \\ \hline
+Ứng dụng & Vitis 2022.2, MicroBlaze standalone \\ \hline
+Giao tiếp & AXI4-Lite, AXI UART Lite, USB/JTAG \\ \hline
+\end{tabular}\end{table}
+Hệ thống dùng bộ nhớ cục bộ MicroBlaze và UART tích hợp trên kit. Phần cứng thực hiện phép MAC, phần mềm quản lý lệnh, chuyển đổi số và hiển thị kết quả.
+
+\SecHeading{1.3. Phương án tổ chức hệ thống}
+
+Phần cứng và phần mềm có nhiệm vụ riêng. MicroBlaze tiếp nhận lệnh từ máy tính qua UART Lite, mã hóa hai toán hạng dưới dạng số nguyên 32 bit và gửi chúng đến vùng thanh ghi FIXMAC. Lõi FIXMAC thực hiện phép nhân, dịch phải, cộng với ACC và giới hạn kết quả; CPU không thực hiện lại phép MAC để tạo ra kết quả gửi về terminal. Sau khi DONE được đọc qua bus, CPU lấy ACC và SAT, chuyển mã kết quả sang số thập phân để hiển thị.
+
+Cách tổ chức này giúp thử riêng từng phần trước khi ghép hệ thống. Lõi được mô phỏng độc lập bằng tb\_\allowbreak{}fixmac\_\allowbreak{}core.vhd. Sau đó logic giao tiếp AXI được kiểm tra thông qua bus đọc/ghi, rồi IP được đưa vào Block Design, gán địa chỉ và xuất phần cứng sang Vitis. Việc dùng cùng chín phép thử ở hai môi trường giúp phát hiện khác biệt giữa kết quả nội bộ phần cứng và kết quả đọc trên MicroBlaze.
+
+Ví dụ ứng dụng của MAC là phép tổng có trọng số trong bộ lọc số. Với dãy dữ liệu $x[k]$ và hệ số $h[k]$, một kết quả có thể được tính theo:
+\[
+ y=\sum_{k=0}^{N-1}x[k]h[k].
+\]
+Trong trường hợp đó, CLEAR dùng ở đầu chuỗi mới; mỗi lần START tiếp theo cộng một tích vào ACC. Ví dụ này giải thích vì sao đề tài sử dụng thanh ghi ACC có khả năng giữ kết quả qua nhiều lần START.
+
+\MainHeading{CHƯƠNG II\\[5pt]CƠ SỞ LÝ THUYẾT VÀ THIẾT KẾ HỆ THỐNG}{II. CƠ SỞ LÝ THUYẾT VÀ THIẾT KẾ HỆ THỐNG}
+\SecHeading{2.1. Biểu diễn số dấu phẩy tĩnh Q16.16}
+Trong định dạng Q16.16 có dấu, mỗi toán hạng được lưu bằng một từ 32 bit bù hai. Có 16 bit dành cho phần nguyên (bao gồm bit dấu) và 16 bit dành cho phần thập phân. Giá trị thực x được xác định từ số nguyên có dấu X [1].
+
+\[x=\frac{X}{2^{16}},\qquad X=x\cdot 65536.\]
+Giá trị nhỏ nhất ứng với X = \ensuremath{-}$2^{31}$, còn giá trị lớn nhất ứng với X = $2^{31}$ \ensuremath{-} 1. Vì vậy khoảng biểu diễn là:
+
+\[-32768\leq x\leq 32767{,}9999847412.\]
+Bước lượng tử bằng $2^{-16}$ \ensuremath{\approx} 0,00001526. Khi đọc trên waveform, chọn định dạng Real, Fixed Point, Signed và đặt Binary Point = 16 sẽ hiển thị trực tiếp số thực tương ứng với bus 32 bit.
+
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
+\TabCaption{2.1}{Ví dụ mã hóa Q16.16}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{4.32cm}|>{\raggedright\arraybackslash}p{4.99cm}|>{\raggedright\arraybackslash}p{5.47cm}|}\hline
+\rowcolor{gray!15}\textbf{Giá trị thực} & \textbf{Giá trị nguyên có dấu} & \textbf{Từ 32 bit (Hex)} \\ \hline
+2,5 & 163840 & 0x00028000 \\ \hline
+\ensuremath{-}4 & \ensuremath{-}262144 & 0xFFFC0000 \\ \hline
+0,125 & 8192 & 0x00002000 \\ \hline
+\ensuremath{-}32768 & \ensuremath{-}2147483648 & 0x80000000 \\ \hline
+32767,9999847 & 2147483647 & 0x7FFFFFFF \\ \hline
+\end{tabular}\end{table}
+\SecHeading{2.2. Nguyên lý bộ nhân cộng tích lũy}
+Phép MAC tính giá trị mới từ ACC cũ và tích của hai toán hạng. Phép nhân signed 32 \ensuremath{\times} 32 tạo tích P có độ rộng 64 bit với 32 bit thập phân. Muốn đưa về Q16.16, tích được dịch phải số học 16 bit trước khi cộng [2].
+
+\[P=A\times B.\]
+\[S=\mathrm{ACC}_{\text{cũ}}+\left(P\mathbin{\gg}16\right).\]
+Tích và tổng trung gian được giữ ở 64 bit. Sau khi so sánh S với miền signed 32 bit, lõi mới cập nhật ACC và cờ SAT. Với tích âm không chia hết cho $2^{16}$, phép dịch phải số học làm tròn xuống.
+
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
+\TabCaption{2.2}{Điều kiện bão hòa}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{7.97cm}|>{\raggedright\arraybackslash}p{4.80cm}|>{\raggedright\arraybackslash}p{2.02cm}|}\hline
+\rowcolor{gray!15}\textbf{Điều kiện của S (mã nguyên)} & \textbf{ACC mới} & \textbf{SAT} \\ \hline
+S > 2147483647 & 0x7FFFFFFF & 1 \\ \hline
+S < \ensuremath{-}2147483648 & 0x80000000 & 1 \\ \hline
+\ensuremath{-}2147483648 \ensuremath{\leq} S \ensuremath{\leq} 2147483647 & S (32 bit) & 0 \\ \hline
+\end{tabular}\end{table}
+Ví dụ với A = 30000 và B = 2, tích thực là 60000 nên vượt giới hạn trên. ACC lưu 0x7FFFFFFF và SAT = 1. Trường hợp A = \ensuremath{-}30000, B = 2 có tích \ensuremath{-}60000, vì vậy ACC lưu 0x80000000.
+
+\SubHeading{2.2.1. Tính toán đối chiếu một số trường hợp}
+
+Để kiểm tra phép toán không chỉ bằng số thập phân trên waveform, có thể tính trực tiếp từ mã nguyên của toán hạng. Với test 1, A = 2,5 và B = 3:
+\[
+ A_{raw}=2{,}5\cdot 2^{16}=163840,\qquad B_{raw}=3\cdot2^{16}=196608.
+\]
+\[
+ P=163840\cdot196608=32212254720,\qquad
+ P\mathbin{\gg}16=491520.
+\]
+Do ACC đã được xóa nên mã kết quả là 491520 = 0x00078000, tương ứng 7,5. Trong test 2, phép nhân 1,5 với 2 tạo thêm 196608 đơn vị Q16.16, do đó ACC tăng từ 491520 lên 688128, tương ứng 10,5.
+
+Ở test 3, toán hạng A có mã 0xFFFC0000, tức số nguyên có dấu $-262144$. Nhân với B = 3 rồi dịch phải 16 bit cho tích $-786432$. Khi cộng với ACC cũ là 688128, kết quả bằng $-98304$, tức $-1{,}5$ (0xFFFE8000). Ví dụ này cho thấy việc ép kiểu signed trước phép nhân là cần thiết; nếu xem 0xFFFC0000 như số không dấu thì tích sẽ sai.
+
+Với số lẻ ở test 6, A = 0,5 và B = 0,25:
+\[
+ 32768\cdot16384=536870912,\qquad
+ 536870912\mathbin{\gg}16=8192.
+\]
+Kết quả 8192/65536 = 0,125 có mã 0x00002000. Cả ba ví dụ đều có kết quả biểu diễn chính xác trong Q16.16.
+
+\textbf{Xét giới hạn bão hòa.} Test 7 có mã A = 1966080000 và B = 131072. Sau dịch phải, tích ở miền mã nguyên là 3932160000, vượt $2^{31}-1$. Khi giữ kết quả trung gian 64 bit để so sánh, lõi xác định được tràn dương và gán 0x7FFFFFFF. Nếu cắt thẳng xuống 32 bit trước khi so sánh, mã có thể bị cuộn vòng thành số âm. Tương tự test 8 tạo giá trị $-3932160000$ nhỏ hơn $-2^{31}$, nên phải gán 0x80000000 thay vì để kết quả cuộn vòng.
+
+Cờ SAT chỉ báo lần cập nhật ACC hiện tại phải giới hạn. Khi kết quả nằm đúng tại một biên, chẳng hạn ACC mới bằng 0x7FFFFFFF mà không vượt thêm, SAT vẫn bằng 0. Trong bộ kiểm thử AXI, phép cộng thêm 1 LSB ở biên trên và trừ 1 LSB ở biên dưới giúp phân biệt trường hợp vừa đủ miền biểu diễn với trường hợp thực sự vượt miền.
+
+Một đặc điểm của dịch phải số học là nếu tích âm có phần lẻ bị bỏ, giá trị được dịch làm tròn về phía âm vô cùng. Ví dụ hai mã $-1$ và 32768 (0,5) cho tích $-32768$ ở miền trung gian; sau dịch phải 16 bit, kết quả là $-1$, không phải 0. Testbench giao tiếp AXI có trường hợp kiểm tra trực tiếp đặc điểm này.
+
+\SecHeading{2.3. Thiết kế lõi tính toán fixmac\_\allowbreak{}core}
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
+\TabCaption{2.3}{Các cổng tín hiệu của fixmac\_\allowbreak{}core}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.55cm}|>{\raggedright\arraybackslash}p{3.17cm}|>{\raggedright\arraybackslash}p{8.06cm}|}\hline
+\rowcolor{gray!15}\textbf{Tín hiệu} & \textbf{Hướng / độ rộng} & \textbf{Chức năng} \\ \hline
+clk, resetn & Vào, 1 bit & Clock và reset đồng bộ tích cực mức thấp. \\ \hline
+start, clear & Vào, 1 bit & Yêu cầu tính toán, xóa tích lũy. \\ \hline
+a\_\allowbreak{}in, b\_\allowbreak{}in & Vào, 32 bit & Hai toán hạng Q16.16. \\ \hline
+acc\_\allowbreak{}out & Ra, 32 bit & Kết quả tích lũy. \\ \hline
+busy, done, sat & Ra, 1 bit & Trạng thái đang xử lý, hoàn thành và bão hòa. \\ \hline
+\end{tabular}\end{table}
+Khối xử lý làm việc tại sườn lên của clk. Khi resetn = 0 hoặc clear = 1, ACC, product\_\allowbreak{}reg và ba cờ được đưa về 0. Khi start = 1 và busy = 0, cạnh clock thứ nhất chốt A \ensuremath{\times} B vào product\_\allowbreak{}reg và đặt busy = 1. Cạnh thứ hai thực hiện phép cộng, giới hạn giá trị và đặt done = 1 trong một chu kỳ. Cờ sat được cập nhật theo kết quả của lần tính gần nhất.
+
+Clock mô phỏng có chu kỳ 10 ns (100 MHz). Trên waveform, busy kéo dài một chu kỳ rồi done lên mức 1 ở cạnh kế tiếp. Độ trễ từ lúc chốt toán hạng đến lúc cập nhật ACC là một chu kỳ clock. Từ lúc yêu cầu START được lấy mẫu đến kết quả có hai cạnh lên tham gia xử lý.
+
+\begin{lstlisting}
+sum_result := resize(acc_reg, 64)
+              + shift_right(product_reg, 16);
+if sum_result > resize(MAX_VAL, 64) then
+    acc_reg <= MAX_VAL;
+    sat_reg <= '1';
+elsif sum_result < resize(MIN_VAL, 64) then
+    acc_reg <= MIN_VAL;
+    sat_reg <= '1';
+else
+    acc_reg <= resize(sum_result, 32);
+    sat_reg <= '0';
+end if;
+\end{lstlisting}
+\SecHeading{2.4. Thiết kế giao tiếp AXI4-Lite}
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
+\TabCaption{2.4}{Bản đồ thanh ghi FIXMAC tại địa chỉ gốc 0xC0000000}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{1.86cm}|>{\raggedright\arraybackslash}p{2.88cm}|>{\raggedright\arraybackslash}p{2.97cm}|>{\raggedright\arraybackslash}p{1.02cm}|>{\raggedright\arraybackslash}p{5.57cm}|}\hline
+\rowcolor{gray!15}\textbf{Offset} & \textbf{Địa chỉ} & \textbf{Thanh ghi} & \textbf{R/W} & \textbf{Chức năng} \\ \hline
+0x00 & 0xC0000000 & CTRL / slv\_\allowbreak{}reg0 & W & Bit 0 START, bit 1 CLEAR. Đọc trả 0. \\ \hline
+0x04 & 0xC0000004 & A / slv\_\allowbreak{}reg1 & R/W & Toán hạng A signed Q16.16. \\ \hline
+0x08 & 0xC0000008 & B / slv\_\allowbreak{}reg2 & R/W & Toán hạng B signed Q16.16. \\ \hline
+0x0C & 0xC000000C & ACC / slv\_\allowbreak{}reg3 & R & Kết quả tích lũy 32 bit. \\ \hline
+0x10 & 0xC0000010 & STATUS / slv\_\allowbreak{}reg4 & R & Bit 0 BUSY, bit 1 DONE, bit 2 SAT. \\ \hline
+0x14–0x1C & base + offset & slv\_\allowbreak{}reg5–7 & R & Dự phòng, đọc bằng 0. \\ \hline
+\end{tabular}\end{table}
+Giao tiếp AXI4-Lite gồm năm kênh: AW và W để ghi địa chỉ, dữ liệu, B để phản hồi ghi, AR và R để đọc địa chỉ, dữ liệu. Giao dịch diễn ra khi hai tín hiệu VALID và READY của kênh cùng ở mức 1 tại cạnh clock [3].
+
+IP sử dụng bus AXI4-Lite 32 bit, mỗi địa chỉ thanh ghi cách nhau 4 byte, 5 bit địa chỉ cục bộ đủ cho 8 ô thanh ghi. MicroBlaze dùng địa chỉ hệ thống cộng offset. Tín hiệu WSTRB xác định từng byte được ghi. Khi ghi CTRL, chỉ byte thấp được sử dụng cho START và CLEAR. Ghi vào ACC/STATUS hoặc địa chỉ không căn chỉnh trả SLVERR.
+
+Tại lõi, DONE chỉ là một xung ngắn. Wrapper lưu trạng thái hoàn thành bằng done\_\allowbreak{}hold để CPU có thể hỏi STATUS sau khi phép tính đã xong. Khi nhận lệnh START hoặc CLEAR tiếp theo, cờ DONE được xóa. Nếu START và CLEAR cùng bằng 1, CLEAR được ưu tiên.
+
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
+\TabCaption{2.5}{Ý nghĩa bit trạng thái và điều khiển}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{4.13cm}|>{\raggedright\arraybackslash}p{3.07cm}|>{\raggedright\arraybackslash}p{7.58cm}|}\hline
+\rowcolor{gray!15}\textbf{Thanh ghi / bit} & \textbf{Giá trị mask} & \textbf{Ý nghĩa} \\ \hline
+CTRL[0] & 0x01 & START – bắt đầu phép MAC \\ \hline
+CTRL[1] & 0x02 & CLEAR – xóa ACC \\ \hline
+STATUS[0] & 0x01 & BUSY – đang xử lý \\ \hline
+STATUS[1] & 0x02 & DONE – đã hoàn thành \\ \hline
+STATUS[2] & 0x04 & SAT – kết quả bị bão hòa \\ \hline
+\end{tabular}\end{table}
+\SecHeading{2.5. Thiết kế chương trình điều khiển trên MicroBlaze}
+Chương trình trên MicroBlaze truy cập FIXMAC bằng các hàm Xil\_\allowbreak{}Out32 và Xil\_\allowbreak{}In32. Sau khi nhập dữ liệu hoặc chọn bộ test, chương trình ghi lần lượt A, B và lệnh START, rồi đọc STATUS cho tới khi DONE = 1 và BUSY = 0. Nếu cần xóa ACC trước phép tính, ghi 0x02 vào CTRL và kiểm tra ACC cùng các cờ về 0.
+
+\begin{lstlisting}
+/* Trich doan cac dia chi va lenh dieu khien */
+#define BASE   0xC0000000U
+#define CTRL   (BASE + 0x00U)
+#define REG_A  (BASE + 0x04U)
+#define REG_B  (BASE + 0x08U)
+#define ACC    (BASE + 0x0CU)
+#define STATUS (BASE + 0x10U)
+#define START 1U
+#define CLEAR 2U
+#define BUSY  1U
+#define DONE  2U
+#define SAT   4U
+\end{lstlisting}
+Để in kết quả Q16.16, hàm print\_\allowbreak{}q tách dấu, phần nguyên và phần lẻ. Ví dụ 0x00078000 có phần nguyên bằng 7, phần lẻ bằng 0x8000/65536 = 0,5. UART hiển thị 7,5000. Giá trị bão hòa dương hiển thị 32767,9999 do chương trình giữ bốn chữ số thập phân. Mã hex đi kèm vẫn lưu đầy đủ 32 bit.
+
+\SubHeading{2.5.1. Trình tự thao tác}
+\begin{itemize}[leftmargin=0.7cm,itemsep=1pt,topsep=3pt]
+\item Ghi CLEAR nếu cần bắt đầu phép tính mới.
+\item Ghi A và B vào hai thanh ghi, rồi ghi START vào CTRL.
+\item Đọc STATUS, chờ DONE = 1 và BUSY = 0, sau đó đọc ACC.
+\item Hiển thị ACC và SAT, nhận lệnh tiếp theo qua UART.
+\end{itemize}
+\SubHeading{2.5.2. Xử lý toán hạng và giao tiếp phần mềm}
+
+Trong chương trình C, các hằng số của chín test được ghi trực tiếp bằng số nguyên Q16.16, chẳng hạn 2,5 tương ứng 163840 và 0,25 tương ứng 16384. Cách này tránh phụ thuộc vào việc chuyển kiểu số thực khi chạy chương trình. Khi người dùng nhập toán hạng qua UART, hàm parse\_\allowbreak{}q đọc dấu, phần nguyên và tối đa 9 chữ số thập phân, sau đó kiểm tra giới hạn đầu vào.
+
+Giả sử phần lẻ có tử số $f$ và mẫu $10^n$, chương trình chuyển nó thành 16 bit nhị phân bằng cách lặp 16 lần: nhân đôi tử số, so sánh với mẫu, nếu đủ thì trừ mẫu và ghi bit 1; nếu không thì ghi bit 0. Mã phần lẻ thu được chính là:
+\[
+ F=\left\lfloor \frac{f\cdot 2^{16}}{10^n}\right\rfloor.
+\]
+Sau đó ghép phần nguyên đã dịch trái 16 bit với F; với số âm, lấy bù hai bằng phép trừ unsigned từ 0. Ví dụ chuỗi \texttt{3.5} tạo phần nguyên 3, phần lẻ 32768, mã cuối là 0x00038000. Chuỗi \texttt{-30000} được mã hóa thành 0x8AD00000.
+
+Khi in kết quả, print\_\allowbreak{}q lấy trị tuyệt đối dưới dạng unsigned, tách 16 bit cao và 16 bit thấp. Bốn chữ số thập phân được tính bằng $(\mathrm{frac}\cdot10000)\mathbin{\gg}16$. Việc giữ mã hex kèm giá trị thập phân giúp kiểm tra chính xác cả khi số thập phân bị cắt bớt để hiển thị. Với mã 0x7FFFFFFF, phần lẻ là 65535, hệ số in ra bằng 9999, vì vậy UART hiện 32767,9999.
+
+Hàm uart\_\allowbreak{}readline nhận ký tự cho tới CR hoặc LF, hỗ trợ xóa ký tự bằng Backspace và giới hạn bộ đệm RX\_\allowbreak{}SIZE = 64. Hàm process\_\allowbreak{}command phân loại lệnh mac, clear, acc, status, test và help. Chương trình không gọi strtod, strcmp hay printf số thực, phù hợp với cách giảm phụ thuộc vào thư viện lớn khi dùng bộ nhớ cục bộ MicroBlaze.
+
+Trong hàm mac, chương trình ghi hai toán hạng vào thanh ghi A và B, sau đó mới ghi START. Vòng lặp polling đọc STATUS cho tới khi $(\mathrm{STATUS}\ \&\ (BUSY\mid DONE))=DONE$. Giới hạn LIMIT bằng 1000000 lượt kiểm tra; nếu không thỏa điều kiện, chương trình in MAC TIMEOUT. Đây là giới hạn số lượt đọc, không phải giá trị thời gian tính bằng micro giây.
+
+Phần mã ứng dụng Vitis đầy đủ ở phụ lục A.5 là nội dung main.c được sử dụng cho bộ test và giao diện lệnh UART. Khi tạo lại application, sao chép file này vào thư mục src, kiểm tra BSP chọn UART Lite làm ngõ vào/ra chuẩn và bảo đảm địa chỉ BASE phù hợp với Address Editor.
+
+\MainHeading{CHƯƠNG III\\[5pt]MÔ PHỎNG VÀ TRIỂN KHAI TRÊN VIVADO}{III. MÔ PHỎNG VÀ TRIỂN KHAI TRÊN VIVADO}
+\SecHeading{3.1. Tổ chức mã nguồn và đóng gói IP}
+Mã nguồn được chia thành ba tệp VHDL. fixmac\_\allowbreak{}core.vhd thực hiện phép nhân cộng tích lũy. fixmac\_\allowbreak{}ip\_\allowbreak{}v1\_\allowbreak{}0\_\allowbreak{}S\_\allowbreak{}AXI.vhd nhận các giao dịch đọc/ghi, tạo xung điều khiển và cung cấp kết quả. fixmac\_\allowbreak{}ip\_\allowbreak{}v1\_\allowbreak{}0.vhd là lớp top bên ngoài IP.
+
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
+\TabCaption{3.1}{Thiết lập IP tùy chỉnh}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{5.85cm}|>{\raggedright\arraybackslash}p{9.17cm}|}\hline
+\rowcolor{gray!15}\textbf{Thông số} & \textbf{Giá trị} \\ \hline
+Tên / phiên bản & fixmac\_\allowbreak{}ip / 1.0 \\ \hline
+Interface name & S\_\allowbreak{}AXI \\ \hline
+Interface type / mode & AXI4-Lite / Slave \\ \hline
+Data width & 32 bit \\ \hline
+Number of registers & 8 \\ \hline
+Địa chỉ cục bộ & 5 bit \\ \hline
+Top RTL & fixmac\_\allowbreak{}ip\_\allowbreak{}v1\_\allowbreak{}0 \\ \hline
+\end{tabular}\end{table}
+Trong Vivado chọn Tools \ensuremath{\rightarrow} Create and Package New IP \ensuremath{\rightarrow} Create a new AXI4 peripheral [4]. Chọn Edit IP, thêm file fixmac\_\allowbreak{}core.vhd vào Design Sources và kiểm tra file nằm trong cả nhóm VHDL Synthesis và VHDL Simulation. Khi sửa lớp S\_\allowbreak{}AXI, giữ phần giao tiếp AXI và nối các thanh ghi với lõi FIXMAC.
+
+Ở Package IP, kiểm tra File Groups, Ports and Interfaces, Merge Changes rồi Review and Package \ensuremath{\rightarrow} Re-Package IP. Việc khai báo đúng file lõi trong File Groups bảo đảm khi dùng IP trong Block Design, công cụ có thể phân tích được entity fixmac\_\allowbreak{}core.
+
+\SubHeading{3.1.1. Các vị trí sửa trong file AXI slave}
+Trong đề tài này, tên giao tiếp được đặt là S\_\allowbreak{}AXI (khác tên mặc định S00\_\allowbreak{}AXI khi tạo IP). Lõi tính toán không cần thêm cổng người dùng ở giao diện ngoài như IP PWM trong bài thực hành: A, B, ACC và các lệnh đều đi qua thanh ghi AXI. Các đoạn dưới đây trích đúng theo số dòng trong file mã nguồn hoàn chỉnh, không phải số dòng của mẫu ban đầu.
+
+\textbf{Bước 1:} Kiểm tra độ rộng dữ liệu và địa chỉ tại phần generic (dòng 12--16). Dữ liệu là 32 bit, địa chỉ cục bộ là 5 bit để chọn 8 từ 32 bit.
+\lstinputlisting[language=VHDL,style=changes,firstline=12,lastline=16,firstnumber=12]{code/fixmac_ip_v1_0_S_AXI.vhd}
+
+\textbf{Bước 2:} Thêm các tín hiệu điều khiển sau khai báo các thanh ghi slave (dòng 122--125). Tín hiệu mac\_\allowbreak{}busy, mac\_\allowbreak{}done, mac\_\allowbreak{}sat nối với lõi; done\_\allowbreak{}hold dùng để giữ trạng thái hoàn thành; write\_\allowbreak{}error dùng xác định phản hồi lỗi.
+\lstinputlisting[language=VHDL,style=changes,firstline=122,lastline=125,firstnumber=122]{code/fixmac_ip_v1_0_S_AXI.vhd}
+
+\textbf{Bước 3:} Tại phần Implement memory mapped register select and write logic generation (dòng 216--267), sửa logic ghi thanh ghi. Chỉ CTRL, A và B được ghi; địa chỉ không căn theo 4 byte hoặc lệnh START khi đang bận bị từ chối. Giữ tín hiệu slv\_\allowbreak{}reg\_\allowbreak{}wren của AXI và thêm điều kiện write\_\allowbreak{}error:
+\lstinputlisting[language=VHDL,style=changes,firstline=216,lastline=224,firstnumber=216]{code/fixmac_ip_v1_0_S_AXI.vhd}
+
+Thay phần process ghi thanh ghi bằng đoạn sau. CTRL mặc định trở về 0 ở mỗi chu kỳ để tạo xung START/CLEAR; ưu tiên CLEAR khi cả hai bit cùng bằng 1. A và B giữ dữ liệu, chỉ những byte có WSTRB tương ứng bằng 1 được ghi.
+\lstinputlisting[language=VHDL,style=changes,firstline=226,lastline=267,firstnumber=226]{code/fixmac_ip_v1_0_S_AXI.vhd}
+
+\textbf{Bước 4:} Trong process phản hồi ghi, dòng 282--287, dùng write\_\allowbreak{}error thay cho phản hồi OKAY cố định. Nếu ghi sai địa chỉ hoặc vào thanh ghi không cho phép ghi, BRESP = 10 (SLVERR); trường hợp hợp lệ là 00 (OKAY).
+\lstinputlisting[language=VHDL,style=changes,firstline=282,lastline=287,firstnumber=282]{code/fixmac_ip_v1_0_S_AXI.vhd}
+
+Ở phần tạo ARREADY (dòng 306--313), không nhận yêu cầu đọc mới khi dữ liệu của yêu cầu cũ vẫn đang chờ RREADY.
+\lstinputlisting[language=VHDL,style=changes,firstline=306,lastline=313,firstnumber=306]{code/fixmac_ip_v1_0_S_AXI.vhd}
+
+Trong process phản hồi đọc (dòng 333--343), kiểm tra căn chỉnh địa chỉ và giữ RVALID đến khi master nhận dữ liệu:
+\lstinputlisting[language=VHDL,style=changes,firstline=333,lastline=343,firstnumber=333]{code/fixmac_ip_v1_0_S_AXI.vhd}
+
+\textbf{Bước 5:} Ở process giải mã địa chỉ đọc (dòng 358--378), thanh ghi CTRL trả 0 vì START và CLEAR là xung lệnh; A, B, ACC, STATUS đọc tương ứng với các thanh ghi được nối với lõi.
+\lstinputlisting[language=VHDL,style=changes,firstline=358,lastline=378,firstnumber=358]{code/fixmac_ip_v1_0_S_AXI.vhd}
+
+\textbf{Bước 6:} Thêm khối fixmac\_\allowbreak{}core vào cuối file, giữa hai dòng chú thích Add user logic here và User logic ends (dòng 400--426). Nối các thanh ghi vào các cổng lõi và ghép BUSY, DONE, SAT thành STATUS.
+\lstinputlisting[language=VHDL,style=changes,firstline=400,lastline=426,firstnumber=400]{code/fixmac_ip_v1_0_S_AXI.vhd}
+
+Ở đoạn cuối này, BUSY còn tính cả xung START đang chờ lõi lấy mẫu. DONE được giữ lại nhờ done\_\allowbreak{}hold, đồng thời bị che khi START/CLEAR mới xuất hiện để tránh phần mềm đọc nhầm cờ hoàn thành của phép tính trước. Các thanh ghi dự phòng 5--7 được buộc bằng 0.
+
+\SubHeading{3.1.2. Các vị trí sửa trong file top}
+\textbf{Bước 7:} Mở file top fixmac\_\allowbreak{}ip\_\allowbreak{}v1\_\allowbreak{}0.vhd. Kiểm tra entity có hai generic 32 và 5 (dòng 4--8). Không thêm A, B, ACC hoặc SAT vào port của entity ngoài vì chúng là tín hiệu nội bộ của AXI slave.
+\lstinputlisting[language=VHDL,style=changes,firstline=4,lastline=8,firstnumber=4]{code/fixmac_ip_v1_0.vhd}
+
+\textbf{Bước 8:} Ở architecture arch\_\allowbreak{}imp (dòng 34--64), gọi trực tiếp entity work.fixmac\_\allowbreak{}ip\_\allowbreak{}v1\_\allowbreak{}0\_\allowbreak{}S\_\allowbreak{}AXI, truyền generic và nối đầy đủ năm kênh AXI từ top xuống slave. Nếu IP được tạo với tên S00\_\allowbreak{}AXI, cần thống nhất tên entity, tên file và cổng khi tích hợp, không trộn lẫn hai kiểu tên trong cùng project.
+\lstinputlisting[language=VHDL,style=changes,firstline=34,lastline=64,firstnumber=34]{code/fixmac_ip_v1_0.vhd}
+
+Sau khi lưu cả hai file, kiểm tra trong Sources rằng fixmac\_\allowbreak{}core nằm dưới instance mac\_\allowbreak{}inst của slave. Lớp top chỉ làm nhiệm vụ chuyển tiếp AXI; không thực hiện lại phép nhân và không có thêm tín hiệu ngõ ra riêng như IP PWM.
+
+\SecHeading{3.2. Phương pháp kiểm thử bằng testbench}
+Testbench tb\_\allowbreak{}fixmac\_\allowbreak{}core.vhd sử dụng clock 100 MHz, reset đồng bộ mức thấp, liên kết trực tiếp với entity fixmac\_\allowbreak{}core. Mỗi trường hợp thiết lập A, B, expected\_\allowbreak{}acc, expected\_\allowbreak{}sat, phát START một chu kỳ và kiểm tra BUSY, DONE, ACC, SAT bằng assert.
+
+Với CLEAR, TB xóa ACC trước khi đưa toán hạng mới. Với KEEP, TB giữ kết quả tích lũy từ phép tính trước. test\_\allowbreak{}id dùng để nhận biết từng trường hợp, test\_\allowbreak{}pass lên mức 1 sau khi kiểm tra thành công. Chọn tb\_\allowbreak{}fixmac\_\allowbreak{}core làm Simulation Top và chạy Behavioral Simulation, sau đó run all trong Tcl Console [5].
+
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
+\TabCaption{3.2}{Bộ 9 test case dùng trong mô phỏng và chương trình C}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.94cm}|>{\raggedright\arraybackslash}p{1.80cm}|>{\raggedright\arraybackslash}p{1.80cm}|>{\raggedright\arraybackslash}p{1.48cm}|>{\raggedright\arraybackslash}p{2.83cm}|>{\raggedright\arraybackslash}p{3.63cm}|>{\raggedright\arraybackslash}p{1.35cm}|}\hline
+\rowcolor{gray!15}\textbf{Test} & \textbf{Chế độ} & \textbf{A} & \textbf{B} & \textbf{ACC kỳ vọng} & \textbf{Hex (32 bit)} & \textbf{SAT} \\ \hline
+1 & CLEAR & 2,5 & 3 & 7,5 & 00078000 & 0 \\ \hline
+2 & KEEP & 1,5 & 2 & 10,5 & 000A8000 & 0 \\ \hline
+3 & KEEP & \ensuremath{-}4 & 3 & \ensuremath{-}1,5 & FFFE8000 & 0 \\ \hline
+4 & KEEP & \ensuremath{-}2 & \ensuremath{-}2 & 2,5 & 00028000 & 0 \\ \hline
+5 & KEEP & 0 & 12 & 2,5 & 00028000 & 0 \\ \hline
+6 & CLEAR & 0,5 & 0,25 & 0,125 & 00002000 & 0 \\ \hline
+7 & CLEAR & 30000 & 2 & 32767,999985 & 7FFFFFFF & 1 \\ \hline
+8 & CLEAR & \ensuremath{-}30000 & 2 & \ensuremath{-}32768 & 80000000 & 1 \\ \hline
+9 & CLEAR & 1 & 1 & 1 & 00010000 & 0 \\ \hline
+\end{tabular}\end{table}
+\SecHeading{3.3. Kết quả mô phỏng phép tính thông thường}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.40\textheight,keepaspectratio]{images/formal_01.png}\FigCaption{3.1}{Dạng sóng khi kiểm tra phép nhân cộng tích lũy (test 1 đến test 6).}\end{figure}
+Ở test 1, A = 2,5 và B = 3. ACC ban đầu được xóa, sau xung start và busy, done báo hoàn thành và ACC = 7,5. Test 2 tiếp tục cộng 1,5 \ensuremath{\times} 2 vào ACC nên kết quả tăng lên 10,5. Hai test 3 và 4 cho thấy lõi xử lý đúng số âm.
+
+Từ test 4 sang test 5, ACC vẫn bằng 2,5 vì tích 0 \ensuremath{\times} 12 bằng 0. Test 6 phát clear trước khi nhân 0,5 với 0,25, do đó ACC = 0,125. Các giá trị acc\_\allowbreak{}out ở cuối từng lần tính trùng với expected\_\allowbreak{}acc và test\_\allowbreak{}pass lên 1.
+
+\SecHeading{3.4. Kết quả mô phỏng bão hòa}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.40\textheight,keepaspectratio]{images/formal_02.png}\FigCaption{3.2}{Dạng sóng bão hòa dương, bão hòa âm và trở lại phép tính bình thường (test 7–9).}\end{figure}
+Test 7 có A = 30000, B = 2. ACC được giới hạn ở 32767,9999847 và SAT lên 1 khi DONE báo hoàn thành. Test 8 xóa ACC rồi nhân \ensuremath{-}30000 với 2, cho giá trị giới hạn \ensuremath{-}32768, SAT = 1. Cả hai giá trị đều trùng với expected\_\allowbreak{}acc tương ứng.
+
+Test 9 tiếp tục xóa ACC và thực hiện 1 \ensuremath{\times} 1. Kết quả bằng 1, SAT trở về 0. Cờ test\_\allowbreak{}pass xuất hiện sau mỗi phép tính hoàn thành. Trong những khoảng CLEAR, acc\_\allowbreak{}out trở về 0 trước khi kết quả mới được cập nhật, đúng với quy trình tích lũy.
+
+\SecHeading{3.5. Tích hợp IP vào hệ thống MicroBlaze}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.40\textheight,keepaspectratio]{images/formal_03.png}\FigCaption{3.3}{Block Design design\_\allowbreak{}1 của hệ thống MicroBlaze và IP FIXMAC.}\end{figure}
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
+\TabCaption{3.3}{Chức năng các khối trong Block Design}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{5.85cm}|>{\raggedright\arraybackslash}p{9.17cm}|}\hline
+\rowcolor{gray!15}\textbf{Khối} & \textbf{Vai trò} \\ \hline
+clk\_\allowbreak{}wiz\_\allowbreak{}1 & Tạo clock 100 MHz và tín hiệu locked. \\ \hline
+rst\_\allowbreak{}clk\_\allowbreak{}wiz\_\allowbreak{}1\_\allowbreak{}100M & Bộ reset đồng bộ cho CPU và các khối AXI. \\ \hline
+microblaze\_\allowbreak{}0 / local\_\allowbreak{}memory & Chạy chương trình Vitis trong bộ nhớ cục bộ. \\ \hline
+mdm\_\allowbreak{}1 & Hỗ trợ kết nối debug qua JTAG. \\ \hline
+microblaze\_\allowbreak{}0\_\allowbreak{}axi\_\allowbreak{}periph & Kết nối CPU với hai AXI slave. \\ \hline
+axi\_\allowbreak{}uartlite\_\allowbreak{}0 & Truyền và nhận lệnh qua USB UART. \\ \hline
+fixmac\_\allowbreak{}ip\_\allowbreak{}0 & Bộ nhân cộng tích lũy Q16.16. \\ \hline
+\end{tabular}\end{table}
+\clearpage
+\SecHeading{3.6. Phân vùng địa chỉ hệ thống}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=0.40\textheight,keepaspectratio]{images/address_editor.png}
+\FigCaption{3.4}{Kết quả phân vùng địa chỉ của hệ thống trong Address Editor.}
+\end{figure}
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
+\TabCaption{3.4}{Bản đồ địa chỉ của hệ thống MicroBlaze}
+\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|c|c|c|c|}\hline
+\rowcolor{gray!15}\textbf{Khối} & \textbf{Không gian} & \textbf{Địa chỉ đầu} & \textbf{Địa chỉ cuối} & \textbf{Vùng} \\ \hline
+AXI UART Lite & Data & \texttt{0x40600000} & \texttt{0x4060FFFF} & 64 KiB \\ \hline
+FIXMAC IP & Data & \texttt{0xC0000000} & \texttt{0xC000FFFF} & 64 KiB \\ \hline
+BRAM qua DLMB & Data & \texttt{0x00000000} & \texttt{0x0000FFFF} & 64 KiB \\ \hline
+BRAM qua ILMB & Instruction & \texttt{0x00000000} & \texttt{0x0000FFFF} & 64 KiB \\ \hline
+\end{tabularx}\end{table}
+Trong Address Editor, cả 4 vùng đã được gán địa chỉ (Assigned = 4, Unassigned = 0, Excluded = 0). UART Lite và FIXMAC nằm trong không gian dữ liệu của MicroBlaze. Bộ nhớ cục bộ được ánh xạ qua hai giao tiếp DLMB và ILMB dành cho dữ liệu và lệnh; hai vùng có cùng địa chỉ đầu nhưng thuộc hai không gian truy cập riêng.
+
+IP FIXMAC có địa chỉ gốc 0xC0000000. Vùng địa chỉ được cấp là 64 KiB, không phải dung lượng thanh ghi của IP. Chương trình C truy cập CTRL, A, B, ACC và STATUS theo các offset 0x00, 0x04, 0x08, 0x0C và 0x10 tương ứng.
+
+Sau khi gán địa chỉ, thực hiện Validate Design, tạo HDL Wrapper, sinh bitstream và Export Hardware kèm bitstream để tạo platform trong Vitis [6, 7].
+
+\SecHeading{3.7. Kiểm tra giao tiếp AXI4-Lite}
+
+Khác với testbench của lõi, mô hình kiểm thử AXI phát các giao dịch ghi và đọc thay vì điều khiển trực tiếp start, clear, a\_\allowbreak{}in và b\_\allowbreak{}in. Các procedure wr và rd đóng vai trò master; quá trình ghi gồm kênh AW, W, B, còn đọc gồm kênh AR, R. Bộ kiểm thử cũng giữ BREADY hoặc RREADY ở mức 0 trong một số chu kỳ để kiểm tra tính ổn định của dữ liệu phản hồi.
+
+Testbench fixmac\_\allowbreak{}s\_\allowbreak{}axi\_\allowbreak{}tb kiểm tra các nhóm cụ thể sau:
+\begin{itemize}[leftmargin=0.7cm,itemsep=2pt,topsep=3pt]
+\item Ghi A với từng byte theo WSTRB: 0x11223344 được ghi đè chọn lọc bởi 0xAABBCCDD, với WSTRB = 0101 phải đọc lại 0x11BB33DD.
+\item Khi bit strobe của byte thấp bằng 0, ghi START không được kích hoạt lõi.
+\item Ghi vào ACC hoặc địa chỉ unaligned như offset 5 phải trả SLVERR. Thanh ghi dự phòng đọc bằng 0.
+\item START và CLEAR đồng thời: CLEAR được ưu tiên và ACC, STATUS trở về 0.
+\item Kiểm tra số âm nửa LSB, tích signed cực trị, giá trị bằng đúng biên và cộng vượt biên 1 LSB.
+\end{itemize}
+Khi chương trình CPU đọc STATUS, DONE phải giữ lại cho tới khi có lệnh tiếp theo. Nhóm kiểm tra DONE trong TB đọc trạng thái sau khi đọc ACC nhằm xác nhận cơ chế giữ cờ, không chỉ quan sát một xung ngắn của lõi.
+
+Ngoài testbench trên, file tb\_\allowbreak{}fixmac\_\allowbreak{}axi.vhd trong phụ lục mở rộng bộ 9 phép tính giống testbench lõi và có các tín hiệu expected\_\allowbreak{}acc, acc\_\allowbreak{}readback, status\_\allowbreak{}readback để thuận tiện quan sát trên waveform. Mỗi testbench được đặt làm Simulation Top riêng khi chạy.
+
+Nhật ký mô phỏng XSim của fixmac\_\allowbreak{}s\_\allowbreak{}axi\_\allowbreak{}tb ngày 20/12/2026 có thông báo sau:
+\begin{lstlisting}
+Note: ALL FIXMAC AXI TESTS PASSED
+Time: 8115 ns
+\end{lstlisting}
+
+\MainHeading{CHƯƠNG IV\\[5pt]KẾT QUẢ THỰC NGHIỆM TRÊN PHẦN CỨNG}{IV. KẾT QUẢ THỰC NGHIỆM TRÊN PHẦN CỨNG}
+\SecHeading{4.1. Xây dựng và chạy ứng dụng Vitis}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.40\textheight,keepaspectratio]{images/formal_04.png}\FigCaption{4.1}{Chương trình fixmac được build trong Vitis và xuất kết quả trên UART.}\end{figure}
+Sau khi build platform và ứng dụng, em sử dụng Run As \ensuremath{\rightarrow} Launch on Hardware để nạp thiết kế và chạy chương trình. Các thông báo đầu tiên cho biết FIXMAC Q16.16, địa chỉ base, chế độ CLEAR/KEEP và kết quả dạng thập phân kèm mã hex. Bảng test được dùng giống với mô phỏng để thuận tiện đối chiếu.
+
+Trong lần tạo platform design\_\allowbreak{}1\_\allowbreak{}wrapper\_\allowbreak{}27, Vitis báo lỗi cc1.exe: fatal error: *.c: Invalid argument. Nguyên nhân là Makefile của driver IP truyền chuỗi *.c trực tiếp cho trình biên dịch. Sau khi sửa cách khai triển tên tệp, BSP được build lại thành công và xparameters.h được nhận.
+
+\begin{lstlisting}
+INCLUDEFILES = $(wildcard *.h)
+LIBSOURCES   = $(wildcard *.c)
+OUTS         = $(LIBSOURCES:.c=.o)
+\end{lstlisting}
+Các dòng này được sửa trong Makefile của driver fixmac\_\allowbreak{}ip\_\allowbreak{}v1\_\allowbreak{}0. Sau đó refresh và build platform trước, rồi build ứng dụng fixmac. Để giữ thay đổi khi tái tạo BSP, cần sửa cả Makefile gốc trong thư mục driver của IP.
+
+\SecHeading{4.2. Kết quả kiểm thử tự động}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.40\textheight,keepaspectratio]{images/formal_05.png}\FigCaption{4.2}{Các trường hợp đầu của bộ AUTO TEST trên Vitis Serial Terminal.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.40\textheight,keepaspectratio]{images/formal_06.png}\FigCaption{4.3}{Kết quả các test cuối và dòng RESULT 9/9.}\end{figure}
+Kết nối UART sử dụng COM16, 115200 baud, dữ liệu 8 bit, không parity. Thông báo BASE = 0xC0000000 khớp địa chỉ của IP. Dòng RESULT 9/9 xác nhận cả chín phép thử trên kit đều đạt kết quả mong đợi, kể cả bão hòa dương và âm.
+
+\SecHeading{4.3. Giao diện lệnh UART}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.40\textheight,keepaspectratio]{images/formal_07.png}\FigCaption{4.4}{Danh sách lệnh hỗ trợ của chương trình FIXMAC.}\end{figure}
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
+\TabCaption{4.1}{Các lệnh điều khiển qua UART}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{4.39cm}|>{\raggedright\arraybackslash}p{10.63cm}|}\hline
+\rowcolor{gray!15}\textbf{Lệnh} & \textbf{Tác dụng} \\ \hline
+mac A B & Thực hiện ACC = ACC + A \ensuremath{\times} B \\ \hline
+clear & Xóa ACC và cờ trạng thái \\ \hline
+acc & Đọc ACC \\ \hline
+status & Đọc STATUS \\ \hline
+test & Chạy lại bộ 9 test \\ \hline
+help & Hiển thị các lệnh \\ \hline
+\end{tabular}\end{table}
+Ngoài bộ test tự động, chương trình hỗ trợ nhập toán hạng trực tiếp. Lệnh mac giữ ACC hiện tại để cộng thêm tích mới. Muốn thực hiện phép tính độc lập, nhập clear trước.
+
+\SecHeading{4.4. Kiểm tra phép tính tích lũy bằng lệnh nhập tay}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.40\textheight,keepaspectratio]{images/formal_08.png}\FigCaption{4.5}{Nhập lệnh mac 3.5 4 và lệnh mac 2 3.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.40\textheight,keepaspectratio]{images/formal_09.png}\FigCaption{4.6}{Giá trị ACC = 20 sau hai lần thực hiện MAC.}\end{figure}
+Sau khi xóa ACC, nhập mac 3.5 4 thu được ACC = 14 (0x000E0000), SAT = 0. Tiếp theo, nhập mac 2 3 mà không xóa ACC, kết quả trở thành 14 + 6 = 20 (0x00140000), SAT = 0. Đây là minh chứng thanh ghi ACC giữ kết quả của phép tính trước.
+
+\SecHeading{4.5. Kiểm tra bão hòa âm trên kit}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.40\textheight,keepaspectratio]{images/formal_10.png}\FigCaption{4.7}{Thử nghiệm bão hòa âm bằng lệnh mac -30000 2.}\end{figure}
+Sau khi CLEAR, ACC hiển thị 0 và SAT = 0. Khi nhập mac -30000 2, kết quả lý thuyết là \ensuremath{-}60000. Vitis hiển thị ACC = \ensuremath{-}32768,0000 (0x80000000), SAT = 1, phù hợp với giới hạn của signed Q16.16.
+
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
+\TabCaption{4.2}{Đối chiếu ba phép thử nhập tay}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{5.85cm}|>{\raggedright\arraybackslash}p{6.91cm}|>{\raggedright\arraybackslash}p{2.02cm}|}\hline
+\rowcolor{gray!15}\textbf{Lệnh} & \textbf{ACC trên kit} & \textbf{SAT} \\ \hline
+mac 3.5 4 & 14 (0x000E0000) & 0 \\ \hline
+mac 2 3 (KEEP) & 20 (0x00140000) & 0 \\ \hline
+clear; mac -30000 2 & \ensuremath{-}32768 (0x80000000) & 1 \\ \hline
+\end{tabular}\end{table}
+\SecHeading{4.6. Phân tích và đối chiếu kết quả}
+
+Có thể chia kết quả thực nghiệm thành ba nhóm. Nhóm thứ nhất kiểm tra tính đúng của biểu diễn số có dấu và phép nhân (test 1, 3, 4, 6). Nhóm thứ hai kiểm tra việc giữ tích lũy qua nhiều lần START (test 2, 3, 4, 5). Nhóm thứ ba kiểm tra cơ chế bão hòa và khôi phục sau khi CLEAR (test 7, 8, 9). Các test 1--9 trong waveform và kết quả AUTO TEST dùng cùng bộ A, B và ACC kỳ vọng, do đó có thể đối chiếu trực tiếp mã hex.
+
+Trên UART, kết quả thử tay 14 rồi 20 xác nhận không có CLEAR xen giữa hai lần MAC. Nếu ACC bị tự động xóa mỗi lần START, kết quả thứ hai chỉ là 6; vì vậy giá trị 20 là dấu hiệu cho thấy đường hồi tiếp từ ACC cũ hoạt động đúng. Test 5 cũng có ý nghĩa tương tự: hệ thống nhận START và hoàn thành phép tính mới dù tích bằng 0, nhưng ACC không thay đổi.
+
+Khi kiểm tra bão hòa âm, giá trị hiển thị -32768,0000 và mã 0x80000000 là giới hạn âm hợp lệ, không phải số trả về do sai kiểu dữ liệu. Cờ SAT=1 phân biệt nó với trường hợp tích đúng bằng -32768. Test 9 sau CLEAR cho ACC=1, SAT=0, thể hiện hệ thống tiếp tục tính toán đúng sau một phép vượt giới hạn.
+
+Kết quả giữa hai môi trường còn cho phép phân biệt lỗi theo từng lớp. Nếu TB lõi đúng nhưng đọc dữ liệu AXI sai, cần kiểm tra ánh xạ thanh ghi và kết nối bus. Nếu mô phỏng AXI đúng nhưng Vitis không đọc kết quả, cần kiểm tra base address, BSP và clock/reset. Khi cả mã hex và cờ trạng thái đều đúng ở UART, các đường truyền dữ liệu từ CPU qua AXI tới lõi và ngược lại đã được kiểm tra trong các trường hợp nêu trên. Giá trị chu kỳ 10 ns là chu kỳ clock trong mô phỏng, không đồng nhất với thời gian tổng của một lệnh từ UART.
+
+\MainHeading{CHƯƠNG V\\[5pt]KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}{V. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+\SecHeading{5.1. Kết luận}
+Qua quá trình thực hiện, em đã thiết kế được lõi FIXMAC Q16.16 có bão hòa, đóng gói thành IP AXI4-Lite và tích hợp IP trong hệ thống MicroBlaze trên Arty A7-35T. Dạng sóng mô phỏng cho thấy các phép tính thông thường và hai trường hợp bão hòa đều cho kết quả đúng. Trên kit, chương trình kiểm thử trả về RESULT 9/9.
+
+Việc nhập lệnh trực tiếp trên UART cũng giúp kiểm chứng khả năng cộng dồn của ACC. Sau hai phép tính 3,5 \ensuremath{\times} 4 và 2 \ensuremath{\times} 3, kết quả thu được bằng 20. Trường hợp \ensuremath{-}30000 \ensuremath{\times} 2 sau khi xóa ACC cho kết quả \ensuremath{-}32768 và SAT = 1.
+
+Thông qua đề tài, em hiểu rõ hơn cách biểu diễn số dấu phẩy tĩnh, xử lý số có dấu, tạo khối IP AXI4-Lite và làm việc với BSP trong Vitis.
+
+\SecHeading{5.2. Hướng phát triển}
+Có thể mở rộng lõi để hỗ trợ định dạng Q có số bit phần thập phân cấu hình được, hoặc bổ sung bộ đệm dữ liệu để thực hiện nhiều phép MAC liên tiếp. Một hướng khác là dùng FIXMAC như khối tính toán trong bộ lọc FIR, trong đó mỗi hệ số được nhân với một mẫu và cộng dồn vào ACC.
+
+\MainHeading{TÀI LIỆU THAM KHẢO}{TÀI LIỆU THAM KHẢO}
+\begin{enumerate}[label={[\arabic*]},leftmargin=0.75cm,itemsep=3pt,topsep=3pt,parsep=0pt]
+\item J. Stevenson, \textit{Q-Values in the Watch Window}, Texas Instruments, Application Report SPRA109, 2002. \href{https://www.ti.com/lit/an/spra109/spra109.pdf}{[PDF]}.
+\item STMicroelectronics, \textit{Digital signal processing for STM32 microcontrollers using CMSIS}, Application Note AN4841, Rev. 2. \href{https://www.st.com/resource/en/application_note/dm00273990-digital-signal-processing-for-stm32-microcontrollers-using-cmsis-stmicroelectronics.pdf}{[PDF]}.
+\item Arm Ltd., \textit{AMBA AXI and ACE Protocol Specification}, ARM IHI 0022H, 2020. \href{https://www.arm.com/architecture/system-architectures/amba/amba-4}{[Tài liệu]}.
+\item AMD/Xilinx, \textit{Vivado Design Suite User Guide: Creating and Packaging Custom IP}, UG1118, v2022.2. \href{https://docs.amd.com/r/2022.2-English/ug1118-vivado-creating-packaging-custom-ip/Introduction}{[Tài liệu]}.
+\item AMD/Xilinx, \textit{Vivado Design Suite User Guide: Logic Simulation}, UG900, v2022.2. \href{https://docs.amd.com/r/2022.2-English/ug900-vivado-logic-simulation}{[Tài liệu]}.
+\item AMD/Xilinx, \textit{MicroBlaze Processor Reference Guide}, UG984, v2022.1. \href{https://docs.amd.com/v/u/2022.1-English/ug984-vivado-microblaze-ref}{[PDF]}.
+\item AMD/Xilinx, \textit{Vitis Unified Software Platform Documentation: Embedded Software Development}, UG1400, v2022.2. \href{https://docs.amd.com/r/2022.2-English/ug1400-vitis-embedded}{[Tài liệu]}.
+\end{enumerate}
+
+\MainHeading{PHỤ LỤC A. MÃ NGUỒN}{PHỤ LỤC A. MÃ NGUỒN}
+\SecHeading{A.1. fixmac\_\allowbreak{}core.vhd}
+Mã nguồn đầy đủ của lõi số học FIXMAC, sử dụng signed 32 bit và tích trung gian 64 bit.
+\lstinputlisting[language=VHDL,style=source]{code/fixmac_core.vhd}
+\clearpage
+\SecHeading{A.2. tb\_\allowbreak{}fixmac\_\allowbreak{}core.vhd}
+Testbench lõi với chín trường hợp giống bộ AUTO TEST trên Vitis. Chọn VHDL 2008 để sử dụng std.env.finish.
+\lstinputlisting[language=VHDL,style=source]{code/tb_fixmac_core.vhd}
+\clearpage
+\SecHeading{A.3. fixmac\_\allowbreak{}s\_\allowbreak{}axi\_\allowbreak{}tb.vhd}
+Testbench giao tiếp AXI4-Lite, gồm các trường hợp ghi/đọc, phản hồi lỗi, byte enable, tích có dấu, bão hòa và giá trị biên. Đây là file tương ứng với nhật ký XSim của bài kiểm tra AXI đã trình bày.
+\lstinputlisting[language=VHDL,style=source]{code/fixmac_s_axi_tb.vhd}
+\clearpage
+\SecHeading{A.4. tb\_\allowbreak{}fixmac\_\allowbreak{}axi.vhd}
+Bộ testbench AXI mở rộng, hỗ trợ quan sát từng test case bằng test\_\allowbreak{}id, expected\_\allowbreak{}acc và acc\_\allowbreak{}readback. Mã nguồn được giữ nguyên để chạy độc lập với testbench lõi.
+\lstinputlisting[language=VHDL,style=source]{code/tb_fixmac_axi.vhd}
+\clearpage
+\SecHeading{A.5. main.c -- Chương trình Vitis}
+Chương trình C đầy đủ do sinh viên cung cấp, gồm bộ chín phép kiểm thử, chuyển đổi Q16.16 bằng số nguyên, các hàm truy cập thanh ghi và vòng lặp nhận lệnh từ UART.
+\lstinputlisting[language=C,style=source,showstringspaces=false]{code/main.c}
+\end{document}
