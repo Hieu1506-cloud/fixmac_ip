@@ -1,13 +1,5 @@
 # Đề tài 7 – Bộ nhân cộng tích lũy FIXMAC Q16.16 có bão hòa
 
-Báo cáo học phần **Thiết kế hệ thống nhúng**
-
-- **Sinh viên:** Bùi Đức Hiếu
-- **Mã sinh viên:** DT070117
-- **Lớp:** L01
-- **Giảng viên hướng dẫn:** ThS. Nguyễn Thanh Ngọc
-- **Trường:** Học viện Kỹ thuật Mật mã
-
 ## 1. Giới thiệu
 
 Đề tài thiết kế bộ nhân cộng tích lũy (Multiply–Accumulate, MAC) trên FPGA, sử dụng số dấu phẩy tĩnh có dấu Q16.16. Khối FIXMAC được đóng gói thành IP AXI4-Lite và tích hợp vào hệ thống MicroBlaze. Chương trình C trên Vitis điều khiển IP, kiểm tra kết quả và giao tiếp với máy tính qua UART.
