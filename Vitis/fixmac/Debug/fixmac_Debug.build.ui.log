@@ -1,0 +1,21 @@
+2026-12-25T12:15:07.26069200255-12:15:07 **** Incremental Build of configuration Debug for project fixmac ****
+000-make all 
+000-'Building file: ../src/main.c'
+000-'Invoking: MicroBlaze gcc compiler'
+000-mb-gcc -Wall -O0 -g3 -c -fmessage-length=0 -MT"src/main.o" -IC:/Users/DELL/workspace/design_1_wrapper_27/export/design_1_wrapper_27/sw/design_1_wrapper_27/standalone_microblaze_0/bspinclude/include -mlittle-endian -mcpu=v11.0 -mxl-soft-mul -Wl,--no-relax -ffunction-sections -fdata-sections -MMD -MP -MF"src/main.d" -MT"src/main.o" -o "src/main.o" "../src/main.c"
+000-'Finished building: ../src/main.c'
+000-' '
+000-'Building target: fixmac.elf'
+000-'Invoking: MicroBlaze gcc linker'
+000-mb-gcc -Wl,-T -Wl,../src/lscript.ld -LC:/Users/DELL/workspace/design_1_wrapper_27/export/design_1_wrapper_27/sw/design_1_wrapper_27/standalone_microblaze_0/bsplib/lib -mlittle-endian -mcpu=v11.0 -mxl-soft-mul -Wl,--no-relax -Wl,--gc-sections -o "fixmac.elf"  ./src/main.o ./src/platform.o   -Wl,--start-group,-lxil,-lgcc,-lc,--end-group
+000-'Finished building target: fixmac.elf'
+000-' '
+000-'Invoking: MicroBlaze Print Size'
+000-mb-size fixmac.elf  |tee "fixmac.elf.size"
+000-   text	   data	    bss	    dec	    hex	filename
+000-  12076	    268	   3112	  15456	   3c60	fixmac.elf
+000-'Finished building: fixmac.elf.size'
+000-' '
+00255-
+12:15:08 Build Finished (took 1s.339ms)
+
